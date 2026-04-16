@@ -1,0 +1,905 @@
+
+<h2 class="sr-only">Interactive map and timeline of Pakistani film and TV production timelines, delays, budgets, and reception from 2013 to 2025</h2>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --corp: #1D9E75;
+    --indie: #D85A30;
+    --tv: #7F77DD;
+    --film: #BA7517;
+    --web: #D4537E;
+    --delay-yes: #E24B4A;
+    --delay-no: #639922;
+    --est: #EF9F27;
+    --nd: #888780;
+  }
+
+  #viz-root {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  #viz-header {
+    padding: 20px 24px 12px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  #viz-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.2;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  #viz-subtitle {
+    font-size: 10px;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  #controls-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 24px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ctrl-label {
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 2px;
+  }
+
+  .filter-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 0.5px solid var(--color-border-secondary);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .filter-btn.active {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border-color: var(--color-text-primary);
+  }
+
+  .filter-btn:hover:not(.active) {
+    background: var(--color-background-secondary);
+  }
+
+  #main-area {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 130px);
+    min-height: 560px;
+  }
+
+  #map-panel {
+    flex: 0 0 55%;
+    position: relative;
+    border-right: 0.5px solid var(--color-border-tertiary);
+    overflow: hidden;
+  }
+
+  #map-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  #timeline-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #timeline-header {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-tertiary);
+    padding-bottom: 8px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .year-group {
+    margin-bottom: 4px;
+  }
+
+  .year-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    padding: 6px 0 4px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .year-line {
+    flex: 1;
+    height: 0.5px;
+    background: var(--color-border-tertiary);
+  }
+
+  .timeline-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s;
+    margin-bottom: 1px;
+  }
+
+  .timeline-item:hover {
+    background: var(--color-background-secondary);
+  }
+
+  .timeline-item.selected {
+    background: var(--color-background-secondary);
+    border-left: 2px solid var(--color-text-primary);
+    padding-left: 4px;
+  }
+
+  .timeline-item.dimmed {
+    opacity: 0.25;
+  }
+
+  .t-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .t-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .t-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .t-meta {
+    font-size: 9px;
+    color: var(--color-text-tertiary);
+    margin-top: 1px;
+  }
+
+  .t-badges {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .badge {
+    font-size: 8px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-delay { background: #FCEBEB; color: #A32D2D; }
+  .badge-nodelay { background: #EAF3DE; color: #3B6D11; }
+  .badge-est { background: #FAEEDA; color: #854F0B; }
+  .badge-nd { background: #F1EFE8; color: #5F5E5A; }
+  .badge-accel { background: #E1F5EE; color: #0F6E56; }
+
+  @media (prefers-color-scheme: dark) {
+    .badge-delay { background: #501313; color: #F7C1C1; }
+    .badge-nodelay { background: #173404; color: #C0DD97; }
+    .badge-est { background: #412402; color: #FAC775; }
+    .badge-nd { background: #2C2C2A; color: #B4B2A9; }
+    .badge-accel { background: #04342C; color: #9FE1CB; }
+  }
+
+  .t-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 3px;
+  }
+
+  .t-bar-bg {
+    flex: 1;
+    height: 3px;
+    background: var(--color-border-tertiary);
+    border-radius: 2px;
+    overflow: hidden;
+    max-width: 80px;
+  }
+
+  .t-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .t-duration {
+    font-size: 8px;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+
+  #detail-panel {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 380px;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    padding: 12px 14px;
+    font-size: 11px;
+    display: none;
+    z-index: 10;
+  }
+
+  #detail-panel.visible { display: block; }
+
+  #detail-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--color-text-primary);
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .detail-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .detail-key {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-tertiary);
+  }
+
+  .detail-val {
+    font-size: 10px;
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .detail-val.est-val { color: var(--est); }
+  .detail-val.nd-val { color: var(--nd); }
+
+  .detail-reason {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 0.5px solid var(--color-border-tertiary);
+    font-size: 10px;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+
+  #legend {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 8px 10px;
+    font-size: 9px;
+    color: var(--color-text-secondary);
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+    line-height: 1;
+  }
+
+  .legend-row:last-child { margin-bottom: 0; }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-ring {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    flex-shrink: 0;
+  }
+
+  .legend-section {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-tertiary);
+    margin: 5px 0 3px;
+  }
+
+  #map-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 9px;
+    color: var(--color-text-primary);
+    display: none;
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  .map-loc-label {
+    font-size: 8px;
+    fill: var(--color-text-tertiary);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .data-notice {
+    font-size: 9px;
+    color: var(--color-text-tertiary);
+    padding: 6px 24px;
+    border-top: 0.5px solid var(--color-border-tertiary);
+    letter-spacing: 0.02em;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .notice-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .notice-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+</style>
+
+<div id="viz-root">
+  <div id="viz-header">
+    <div>
+      <div id="viz-title">Pakistani Media Production — Timelines & Territories</div>
+      <div id="viz-subtitle">2013 – 2025 · Film, TV Drama, Web Series · Corporate vs Independent</div>
+    </div>
+  </div>
+
+  <div id="controls-bar">
+    <span class="ctrl-label">Type</span>
+    <button class="filter-btn active" data-filter="type" data-val="all">All</button>
+    <button class="filter-btn" data-filter="type" data-val="Film">Film</button>
+    <button class="filter-btn" data-filter="type" data-val="TV">TV</button>
+    <button class="filter-btn" data-filter="type" data-val="Web Series">Web</button>
+    &nbsp;
+    <span class="ctrl-label">Production</span>
+    <button class="filter-btn active" data-filter="prod" data-val="all">All</button>
+    <button class="filter-btn" data-filter="prod" data-val="Corporate">Corporate</button>
+    <button class="filter-btn" data-filter="prod" data-val="Independant">Indie</button>
+    &nbsp;
+    <span class="ctrl-label">Delay</span>
+    <button class="filter-btn active" data-filter="delay" data-val="all">All</button>
+    <button class="filter-btn" data-filter="delay" data-val="Yes">Delayed</button>
+    <button class="filter-btn" data-filter="delay" data-val="No">On time</button>
+  </div>
+
+  <div id="main-area">
+    <div id="map-panel">
+      <svg id="map-svg" viewBox="0 0 500 520" xmlns="http://www.w3.org/2000/svg">
+        <!-- Pakistan simplified outline paths -->
+        <!-- Main body of Pakistan -->
+        <defs>
+          <filter id="glow-filter" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+            <feComposite in="blur" in2="SourceGraphic" operator="over"/>
+          </filter>
+        </defs>
+
+        <!-- Pakistan territory - simplified polygon -->
+        <path id="pk-body" d="
+          M 155 45
+          L 175 38
+          L 210 42
+          L 240 35
+          L 265 48
+          L 285 52
+          L 305 45
+          L 325 55
+          L 345 68
+          L 360 90
+          L 375 110
+          L 385 135
+          L 390 160
+          L 395 185
+          L 388 210
+          L 375 230
+          L 360 248
+          L 348 265
+          L 340 285
+          L 338 305
+          L 330 320
+          L 318 332
+          L 302 340
+          L 285 350
+          L 268 358
+          L 252 365
+          L 240 375
+          L 228 385
+          L 215 392
+          L 200 396
+          L 185 395
+          L 172 390
+          L 160 382
+          L 150 370
+          L 142 355
+          L 135 340
+          L 128 320
+          L 122 298
+          L 115 278
+          L 108 258
+          L 102 238
+          L 96 218
+          L 90 198
+          L 88 175
+          L 92 155
+          L 100 135
+          L 108 118
+          L 118 100
+          L 130 82
+          L 142 65
+          Z"
+          fill="var(--color-background-secondary)"
+          stroke="var(--color-border-secondary)"
+          stroke-width="0.8"/>
+
+        <!-- Gilgit-Baltistan region (north) -->
+        <path d="M 155 45 L 175 38 L 210 42 L 240 35 L 265 48 L 285 52 L 305 45 L 325 55 L 345 68 L 360 90 L 375 110 L 385 135 L 390 160 L 380 148 L 368 130 L 352 112 L 335 95 L 318 80 L 298 68 L 278 60 L 258 52 L 238 47 L 218 45 L 198 46 L 178 48 L 162 50 Z"
+          fill="var(--color-background-tertiary)"
+          stroke="var(--color-border-tertiary)"
+          stroke-width="0.5"/>
+
+        <!-- Balochistan (west/south-west, large) -->
+        <path d="M 90 198 L 96 218 L 102 238 L 108 258 L 115 278 L 122 298 L 128 320 L 135 340 L 142 355 L 150 370 L 160 382 L 148 370 L 140 352 L 132 332 L 122 308 L 115 285 L 108 262 L 100 240 L 92 220 L 88 200 Z"
+          fill="var(--color-background-tertiary)"
+          stroke="var(--color-border-tertiary)"
+          stroke-width="0.5"/>
+
+        <!-- Punjab region highlight (central-east) -->
+        <path d="M 220 200 L 290 190 L 340 210 L 360 248 L 348 265 L 330 280 L 310 290 L 285 298 L 260 295 L 238 285 L 220 268 L 210 245 L 208 222 Z"
+          fill="var(--color-background-secondary)"
+          stroke="var(--color-border-tertiary)"
+          stroke-width="0.5"
+          opacity="0.6"/>
+
+        <!-- KPK region (north-west) -->
+        <path d="M 155 90 L 175 80 L 198 75 L 218 78 L 238 85 L 252 100 L 248 118 L 232 128 L 212 132 L 192 128 L 175 118 L 162 105 Z"
+          fill="var(--color-background-secondary)"
+          stroke="var(--color-border-tertiary)"
+          stroke-width="0.5"
+          opacity="0.7"/>
+
+        <!-- Sindh region (south-east) -->
+        <path d="M 240 320 L 268 310 L 295 315 L 318 332 L 302 340 L 285 350 L 268 358 L 252 365 L 240 375 L 228 370 L 220 355 L 225 338 Z"
+          fill="var(--color-background-secondary)"
+          stroke="var(--color-border-tertiary)"
+          stroke-width="0.5"
+          opacity="0.7"/>
+
+        <!-- Province labels -->
+        <text x="135" y="240" class="map-loc-label" text-anchor="middle" opacity="0.4">Balochistan</text>
+        <text x="270" y="248" class="map-loc-label" text-anchor="middle" opacity="0.4">Punjab</text>
+        <text x="190" y="108" class="map-loc-label" text-anchor="middle" opacity="0.4">KPK</text>
+        <text x="270" y="345" class="map-loc-label" text-anchor="middle" opacity="0.4">Sindh</text>
+        <text x="265" y="82" class="map-loc-label" text-anchor="middle" opacity="0.4">GB / AJK</text>
+
+        <!-- City location pins (static) -->
+        <!-- Karachi ~x=248, y=370 -->
+        <circle cx="248" cy="370" r="3" fill="none" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+        <text x="258" y="374" class="map-loc-label">Karachi</text>
+
+        <!-- Lahore ~x=300, y=238 -->
+        <circle cx="300" cy="238" r="3" fill="none" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+        <text x="308" y="242" class="map-loc-label">Lahore</text>
+
+        <!-- Islamabad ~x=248, y=178 -->
+        <circle cx="248" cy="178" r="3" fill="none" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+        <text x="256" y="182" class="map-loc-label">Islamabad</text>
+
+        <!-- Swat ~x=198, y=108 -->
+        <circle cx="198" cy="108" r="3" fill="none" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+        <text x="206" y="112" class="map-loc-label">Swat</text>
+
+        <!-- Production bubbles - rendered by JS -->
+        <g id="bubbles-layer"></g>
+
+        <!-- Year axis strip at bottom -->
+        <g id="year-axis">
+          <line x1="30" y1="480" x2="470" y2="480" stroke="var(--color-border-tertiary)" stroke-width="0.5"/>
+        </g>
+      </svg>
+
+      <div id="legend">
+        <div class="legend-section">Production type</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--corp)"></div>Corporate</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--indie)"></div>Indie</div>
+        <div class="legend-section">Media</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--film)"></div>Film</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--tv)"></div>TV Drama</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--web)"></div>Web Series</div>
+        <div class="legend-section">Data certainty</div>
+        <div class="legend-row"><div style="width:8px;height:8px;border:1.5px dashed var(--est);border-radius:50%;flex-shrink:0"></div>Estimated</div>
+        <div class="legend-row"><div style="width:8px;height:8px;border:1.5px dashed var(--nd);border-radius:50%;flex-shrink:0"></div>Not disclosed</div>
+        <div class="legend-section">Ring = delayed</div>
+      </div>
+
+      <div id="map-tooltip"></div>
+      <div id="detail-panel">
+        <div id="detail-title">—</div>
+        <div class="detail-grid" id="detail-grid"></div>
+        <div class="detail-reason" id="detail-reason"></div>
+      </div>
+    </div>
+
+    <div id="timeline-panel">
+      <div id="timeline-header">
+        <span>Production timeline</span>
+        <span id="count-label">21 entries</span>
+      </div>
+      <div id="timeline-body"></div>
+    </div>
+  </div>
+
+  <div class="data-notice">
+    <div class="notice-item"><div class="notice-swatch" style="background:var(--est)"></div><span>~ prefix or "reportedly" = estimated figure</span></div>
+    <div class="notice-item"><div class="notice-swatch" style="background:var(--nd)"></div><span>N/D = not disclosed / unavailable in public record</span></div>
+    <div class="notice-item"><div class="notice-swatch" style="border:1px dashed var(--est)"></div><span>Dashed ring = data uncertainty on map</span></div>
+    <div class="notice-item"><div class="notice-swatch" style="background:var(--delay-yes)"></div><span>Outer ring = delayed production</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const DATA = [
+  { title:"Ishq Positive", type:"Film", prod:"Corporate", startY:2014, releaseY:2016, durText:"~1–2 yrs", delayed:"Yes", accel:"No", budget:"N/D", revenue:"PKR 8M", reception:"Negative", platform:"Cinema", location:"Northern Pakistan", loc:"north", reason:"Directorial changes, scandals, casting issues", budgetEst:true, revEst:false, budgetND:true },
+  { title:"Maalik", type:"Film", prod:"Independant", startY:2014, releaseY:2016, durText:"~2 yrs", delayed:"Yes", accel:"No", budget:"PKR 4 Cr", revenue:"PKR 3.9 Cr", reception:"Mixed", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"Censorship and legal issues — banned post-release", budgetEst:true, revEst:false, budgetND:false },
+  { title:"Sang-e-Mar Mar", type:"TV", prod:"Corporate", startY:2015, releaseY:2016, durText:"~1 yr", delayed:"No", accel:"No", budget:"N/D", revenue:"N/D", reception:"Critically Acclaimed", platform:"Hum TV", location:"Swat", loc:"swat", reason:"N/A", budgetEst:false, revEst:false, budgetND:true, revND:true },
+  { title:"Udaari", type:"TV", prod:"Corporate", startY:2015, releaseY:2016, durText:"~1 yr", delayed:"Yes", accel:"No", budget:"N/D", revenue:"N/D", reception:"Critically Acclaimed", platform:"Hum TV", location:"Karachi", loc:"karachi", reason:"Regulatory intervention during broadcast", budgetEst:false, revEst:false, budgetND:true, revND:true },
+  { title:"Punjab Nahi Jaungi", type:"Film", prod:"Corporate", startY:2016, releaseY:2017, durText:"~1 yr", delayed:"No", accel:"No", budget:"N/D", revenue:"PKR 340 Cr", reception:"Positive", platform:"Cinema", location:"Multiple Pakistan", loc:"lahore", reason:"N/A", budgetEst:false, revEst:false, budgetND:true },
+  { title:"Verna", type:"Film", prod:"Independant", startY:2016, releaseY:2017, durText:"~1 yr", delayed:"Yes", accel:"No", budget:"PKR 5 Cr", revenue:"PKR 9.35 Cr", reception:"Mixed", platform:"Cinema", location:"Islamabad", loc:"islamabad", reason:"Censorship and legal issues pre-release", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Parvaaz Hai Junoon", type:"Film", prod:"Corporate", startY:2017, releaseY:2018, durText:"~4.6 mo", delayed:"Yes", accel:"No", budget:"PKR 50 Cr", revenue:"PKR 78 Cr", reception:"Positive", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"Competition post-release", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Teefa in Trouble", type:"Film", prod:"Independant", startY:2017, releaseY:2018, durText:"~1.5 mo", delayed:"Yes", accel:"No", budget:"PKR 7.2 Cr", revenue:"PKR 50 Cr", reception:"Positive", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"Scandals (cast controversy)", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Laal Kabootar", type:"Film", prod:"Independant", startY:2017, releaseY:2019, durText:"~1–2 yrs", delayed:"Yes", accel:"No", budget:"PKR 2 Cr", revenue:"~PKR 1.6–3.4 Cr", reception:"Positive", platform:"Festivals + Cinema", location:"Karachi", loc:"karachi", reason:"Indie limitations and distribution barriers", budgetEst:true, revEst:true, budgetND:false },
+  { title:"Ehd-e-Wafa", type:"TV", prod:"Corporate", startY:2018, releaseY:2019, durText:"~9 mo", delayed:"Yes", accel:"No", budget:"~PKR 10.45 Cr", revenue:"N/D", reception:"Positive", platform:"Hum TV", location:"Multiple Pakistan", loc:"lahore", reason:"Operational and external issues during/post broadcast", budgetEst:true, revEst:false, budgetND:false, revND:true },
+  { title:"Superstar", type:"Film", prod:"Corporate", startY:2018, releaseY:2019, durText:"~1–1.5 yrs", delayed:"No", accel:"No", budget:"~PKR 15 Cr", revenue:"PKR 120.05 Cr", reception:"Positive", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"N/A", budgetEst:true, revEst:false, budgetND:false },
+  { title:"Churails", type:"Web Series", prod:"Independant", startY:2018, releaseY:2020, durText:"~9 mo–1 yr", delayed:"Yes", accel:"No", budget:"N/D", revenue:"N/D", reception:"Positive Critical", platform:"ZEE5", location:"Karachi", loc:"karachi", reason:"Censorship — banned in Pakistan post-release", budgetEst:false, revEst:false, budgetND:true, revND:true },
+  { title:"Pehli Si Muhabbat", type:"TV", prod:"Corporate", startY:2020, releaseY:2021, durText:"~5 mo", delayed:"No", accel:"Yes", budget:"PKR 1 Cr", revenue:"PKR 4 Cr", reception:"Positive", platform:"ARY Digital", location:"Karachi", loc:"karachi", reason:"N/A (accelerated release)", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Parizaad", type:"TV", prod:"Corporate", startY:2021, releaseY:2021, durText:"~2 mo", delayed:"No", accel:"No", budget:"N/D", revenue:"N/D", reception:"Positive", platform:"Hum TV", location:"Karachi", loc:"karachi", reason:"N/A", budgetEst:false, revEst:false, budgetND:true, revND:true },
+  { title:"Khel Khel Mein", type:"Film", prod:"Independant", startY:2021, releaseY:2021, durText:"~5 mo", delayed:"Yes", accel:"No", budget:"PKR 5 Cr", revenue:"PKR 6 Cr", reception:"Positive", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"COVID-19 delays pre-release", budgetEst:false, revEst:false, budgetND:false },
+  { title:"The Legend of Maula Jatt", type:"Film", prod:"Corporate", startY:2013, releaseY:2022, durText:"~9 yrs", delayed:"Yes", accel:"No", budget:"PKR 45 Cr", revenue:"PKR 400 Cr", reception:"Critically Acclaimed", platform:"Cinema", location:"Rural Punjab", loc:"lahore", reason:"Legal issues, COVID-19, exhibitor disputes over 9 years", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Joyland", type:"Film", prod:"Independant", startY:2018, releaseY:2022, durText:"~4 yrs", delayed:"Yes", accel:"No", budget:"~PKR 2.29 Cr", revenue:"PKR 23.65 Cr", reception:"Critically Acclaimed", platform:"Festivals + Cinema", location:"Lahore", loc:"lahore", reason:"Censorship — initially banned for tackling trans identity", budgetEst:true, revEst:false, budgetND:false },
+  { title:"The Glassworker", type:"Film", prod:"Independant", startY:2019, releaseY:2024, durText:"~5.1 yrs", delayed:"Yes", accel:"No", budget:"PKR 3.2 Cr", revenue:"PKR 3 Cr", reception:"Positive", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"Technical hurdles (hand-drawn animation)", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Umro Ayyar", type:"Film", prod:"Independant", startY:2021, releaseY:2024, durText:"~2.7 yrs", delayed:"Yes", accel:"No", budget:"PKR 35 Cr", revenue:"PKR 18 Cr", reception:"Negative", platform:"Cinema", location:"Karachi", loc:"karachi", reason:"Technical hurdles — VFX-heavy production", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Taxali Gate", type:"Film", prod:"Independant", startY:2023, releaseY:2024, durText:"~7 mo", delayed:"No", accel:"No", budget:"PKR 2.5 Cr", revenue:"PKR 5.02 Cr", reception:"Positive", platform:"Cinema", location:"Islamabad", loc:"islamabad", reason:"N/A", budgetEst:false, revEst:false, budgetND:false },
+  { title:"Neelofar", type:"Film", prod:"Corporate", startY:2020, releaseY:2025, durText:"~5 yrs", delayed:"Yes", accel:"No", budget:"PKR 38 Cr", revenue:"PKR 11.6 Cr", reception:"Mixed", platform:"Cinema", location:"Lahore", loc:"lahore", reason:"Actor unavailability, creative disputes, lack of confidence", budgetEst:false, revEst:false, budgetND:false }
+];
+
+// Location coordinates on the SVG map
+const LOC_COORDS = {
+  karachi:   { x: 248, y: 362 },
+  lahore:    { x: 300, y: 230 },
+  islamabad: { x: 248, y: 170 },
+  swat:      { x: 198, y: 104 },
+  north:     { x: 220, y: 150 },
+};
+
+const PROD_COLOR = { Corporate: '#1D9E75', Independant: '#D85A30' };
+const TYPE_SHAPE = { Film: 'circle', TV: 'rect', 'Web Series': 'diamond' };
+
+let activeFilters = { type: 'all', prod: 'all', delay: 'all' };
+let selectedItem = null;
+
+function getColor(d) {
+  return PROD_COLOR[d.prod] || '#888';
+}
+
+function isVisible(d) {
+  if (activeFilters.type !== 'all' && d.type !== activeFilters.type) return false;
+  if (activeFilters.prod !== 'all' && d.prod !== activeFilters.prod) return false;
+  if (activeFilters.delay !== 'all' && d.delayed !== activeFilters.delay) return false;
+  return true;
+}
+
+// Jitter overlapping locations
+function jitterCoords(d, index, allVisible) {
+  const base = LOC_COORDS[d.loc] || LOC_COORDS.karachi;
+  const sameLocItems = allVisible.filter(x => x.loc === d.loc);
+  const posInLoc = sameLocItems.indexOf(d);
+  const total = sameLocItems.length;
+  if (total === 1) return { x: base.x, y: base.y };
+  const angle = (posInLoc / total) * Math.PI * 2;
+  const r = Math.min(18, 8 + total * 2);
+  return {
+    x: base.x + Math.cos(angle) * r,
+    y: base.y + Math.sin(angle) * r
+  };
+}
+
+function renderBubbles() {
+  const layer = document.getElementById('bubbles-layer');
+  layer.innerHTML = '';
+  const visible = DATA.filter(isVisible);
+
+  DATA.forEach((d, i) => {
+    const vis = visible.includes(d);
+    const coords = jitterCoords(d, i, visible);
+    const color = getColor(d);
+    const r = 7;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.style.cursor = 'pointer';
+    g.style.transition = 'opacity 0.2s';
+    g.style.opacity = vis ? '1' : '0.08';
+
+    // Delay ring
+    if (d.delayed === 'Yes' && vis) {
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('cx', coords.x);
+      ring.setAttribute('cy', coords.y);
+      ring.setAttribute('r', r + 4);
+      ring.setAttribute('fill', 'none');
+      ring.setAttribute('stroke', '#E24B4A');
+      ring.setAttribute('stroke-width', '1.2');
+      ring.setAttribute('opacity', '0.7');
+      g.appendChild(ring);
+    }
+
+    // Data uncertainty dashed ring
+    if ((d.budgetND || d.revND) && vis) {
+      const dash = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dash.setAttribute('cx', coords.x);
+      dash.setAttribute('cy', coords.y);
+      dash.setAttribute('r', r + (d.delayed === 'Yes' ? 8 : 4));
+      dash.setAttribute('fill', 'none');
+      dash.setAttribute('stroke', d.budgetEst || d.revEst ? '#EF9F27' : '#888780');
+      dash.setAttribute('stroke-width', '0.8');
+      dash.setAttribute('stroke-dasharray', '2,2');
+      dash.setAttribute('opacity', '0.6');
+      g.appendChild(dash);
+    }
+
+    // Main bubble
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', coords.x);
+    circle.setAttribute('cy', coords.y);
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', color);
+    circle.setAttribute('opacity', vis ? '0.88' : '0.15');
+
+    // Type indicator inner dot
+    if (d.type === 'TV') {
+      circle.setAttribute('stroke', '#fff');
+      circle.setAttribute('stroke-width', '1.2');
+      circle.setAttribute('stroke-dasharray', '2,1.5');
+    } else if (d.type === 'Web Series') {
+      circle.setAttribute('stroke', '#fff');
+      circle.setAttribute('stroke-width', '1.5');
+    }
+
+    g.appendChild(circle);
+
+    if (vis) {
+      g.addEventListener('mouseenter', (e) => showTooltip(e, d));
+      g.addEventListener('mousemove', (e) => moveTooltip(e));
+      g.addEventListener('mouseleave', hideTooltip);
+      g.addEventListener('click', () => selectItem(d));
+    }
+
+    layer.appendChild(g);
+  });
+}
+
+function showTooltip(e, d) {
+  const tip = document.getElementById('map-tooltip');
+  tip.innerHTML = `<strong>${d.title}</strong> (${d.releaseY})<br>${d.type} · ${d.prod} · ${d.location}`;
+  tip.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const panel = document.getElementById('map-panel');
+  const rect = panel.getBoundingClientRect();
+  const tip = document.getElementById('map-tooltip');
+  let x = e.clientX - rect.left + 10;
+  let y = e.clientY - rect.top + 10;
+  if (x + 160 > rect.width) x = e.clientX - rect.left - 170;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('map-tooltip').style.display = 'none';
+}
+
+function fmtVal(val, isEst, isND) {
+  if (isND || val === 'N/D') return { text: 'Not disclosed', cls: 'nd-val' };
+  if (isEst) return { text: '~' + val + ' *', cls: 'est-val' };
+  return { text: val, cls: '' };
+}
+
+function selectItem(d) {
+  selectedItem = d;
+
+  // Update detail panel
+  const panel = document.getElementById('detail-panel');
+  document.getElementById('detail-title').textContent = d.title + ' (' + d.releaseY + ')';
+
+  const bv = fmtVal(d.budget, d.budgetEst, d.budgetND);
+  const rv = fmtVal(d.revenue, d.revEst, false);
+
+  const cells = [
+    { key: 'Type', val: d.type, cls: '' },
+    { key: 'Production', val: d.prod, cls: '' },
+    { key: 'Location', val: d.location, cls: '' },
+    { key: 'Platform', val: d.platform, cls: '' },
+    { key: 'Duration', val: d.durText, cls: '' },
+    { key: 'Delayed', val: d.delayed === 'Yes' ? 'Yes' : (d.accel === 'Yes' ? 'Accel.' : 'No'), cls: '' },
+    { key: 'Budget', val: bv.text, cls: bv.cls },
+    { key: 'Revenue', val: rv.text, cls: rv.cls },
+    { key: 'Reception', val: d.reception, cls: '' },
+  ];
+
+  const grid = document.getElementById('detail-grid');
+  grid.innerHTML = cells.map(c =>
+    `<div class="detail-cell"><span class="detail-key">${c.key}</span><span class="detail-val ${c.cls}">${c.val}</span></div>`
+  ).join('');
+
+  const drEl = document.getElementById('detail-reason');
+  if (d.reason && d.reason !== 'N/A') {
+    drEl.textContent = 'Delay/Issue: ' + d.reason;
+    drEl.style.display = 'block';
+  } else {
+    drEl.style.display = 'none';
+  }
+
+  panel.classList.add('visible');
+
+  // Highlight timeline
+  renderTimeline();
+}
+
+function renderTimeline() {
+  const body = document.getElementById('timeline-body');
+  const visible = DATA.filter(isVisible);
+  const years = [...new Set(DATA.map(d => d.releaseY))].sort();
+
+  document.getElementById('count-label').textContent = visible.length + ' of ' + DATA.length;
+
+  body.innerHTML = '';
+  years.forEach(yr => {
+    const items = DATA.filter(d => d.releaseY === yr);
+    if (items.length === 0) return;
+
+    const grp = document.createElement('div');
+    grp.className = 'year-group';
+
+    const yl = document.createElement('div');
+    yl.className = 'year-label';
+    yl.innerHTML = `${yr}<div class="year-line"></div>`;
+    grp.appendChild(yl);
+
+    items.forEach(d => {
+      const vis = visible.includes(d);
+      const sel = selectedItem && selectedItem.title === d.title;
+
+      const item = document.createElement('div');
+      item.className = 'timeline-item' + (sel ? ' selected' : '') + (!vis ? ' dimmed' : '');
+
+      const color = getColor(d);
+      const dur = d.releaseY - d.startY;
+      const maxDur = 9;
+      const barPct = Math.min(100, (dur / maxDur) * 100);
+
+      let badges = '';
+      if (d.delayed === 'Yes') badges += `<span class="badge badge-delay">delayed</span>`;
+      if (d.accel === 'Yes') badges += `<span class="badge badge-accel">accel.</span>`;
+      if (d.budgetEst || d.revEst) badges += `<span class="badge badge-est">~est.</span>`;
+      if (d.budgetND || d.revND) badges += `<span class="badge badge-nd">N/D data</span>`;
+
+      item.innerHTML = `
+        <div class="t-dot" style="background:${color}${d.delayed==='Yes'?';box-shadow:0 0 0 2px #E24B4A44':''}"></div>
+        <div class="t-info">
+          <div class="t-title">${d.title}</div>
+          <div class="t-meta">${d.prod} · ${d.type} · ${d.location}</div>
+          <div class="t-bar-wrap">
+            <div class="t-bar-bg"><div class="t-bar-fill" style="width:${barPct}%;background:${color}"></div></div>
+            <span class="t-duration">${d.durText}</span>
+          </div>
+        </div>
+        <div class="t-badges">${badges}</div>
+      `;
+
+      item.addEventListener('click', () => selectItem(d));
+      grp.appendChild(item);
+    });
+
+    body.appendChild(grp);
+  });
+}
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const filterType = btn.dataset.filter;
+    document.querySelectorAll(`.filter-btn[data-filter="${filterType}"]`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilters[filterType] = btn.dataset.val;
+    renderBubbles();
+    renderTimeline();
+  });
+});
+
+renderBubbles();
+renderTimeline();
+</script>
